@@ -5,7 +5,7 @@ Authors@R: c(
     person(given = "Meilin",
            family = "Jiang",
            role = c("aut", "cre"),
-           email = "meilin.jiang@ufl.edu"),
+           email = "meilinj0621@gmail.com"),
     person(given = "Zhigang",
            family = "Li",
            role = c("aut"),
