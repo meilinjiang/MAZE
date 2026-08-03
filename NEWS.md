@@ -1,3 +1,13 @@
+# admiralneuro (development version)
+## Various
+
+<details>
+<summary>Developer Notes</summary>
+
+- Fix internal S3 methods registration in NAMESPACE. (#4)
+
+</details>
+
 # MAZE 0.0.3
 
 - Added estimated conditional effects
