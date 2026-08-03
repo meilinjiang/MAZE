@@ -1,7 +1,7 @@
 # Mediation analysis for zero-inflated negative binomial mediators with
 # confounders
-
-trans.zinbm <- function(dat, theta, K, xval, num_Z, zval) {
+#' @export
+trans.zinbm <- function(dat, theta, K, xval, num_Z, zval, ...) {
     beta0 <- theta[1]
     beta1 <- theta[2]
     beta2 <- theta[3]
@@ -48,8 +48,8 @@ trans.zinbm <- function(dat, theta, K, xval, num_Z, zval) {
         p_ik = p_ik, psi_ik = psi_ik, Del_i = Del_i)
     return(theta_trans)
 }
-
-ComputeInit.zinbm <- function(dat, K, num_Z, Z_names, XMint) {
+#' @export
+ComputeInit.zinbm <- function(dat, K, num_Z, Z_names, XMint, ...) {
     # group 1, flexmix
     dat_g1 <- dat[which(dat$Mobs > 0), ]
 
@@ -103,8 +103,9 @@ logbinom <- function(r, M_i) {
 
 # negative expectation of log-likelihood function with respect to conditional
 # distribution of 1(Ci = k) given data and current estimates for group 1: -Q1
+#' @export
 negQ_G1.zinbm <- function(dat, theta, K, num_Z, Z_names, B = NULL, tauG1 = NULL, calculate_tau = F,
-    calculate_ll = F) {
+    calculate_ll = F, ...) {
     # betas, delta, alpha0k, alpha1k, alphaZ_k, r, w0k, gammas, eta
     dat_g1 <- dat[which(dat$Mobs > 0), ]
     M_group1 <- dat_g1$Mobs
@@ -161,7 +162,8 @@ negQ_G1.zinbm <- function(dat, theta, K, num_Z, Z_names, B = NULL, tauG1 = NULL,
     return(out)
 }
 
-bounds.zinbm <- function(dat, K, group, num_Z, XMint) {
+#' @export
+bounds.zinbm <- function(dat, K, group, num_Z, XMint, ...) {
     # r need to be > 0
     s <- ifelse(group == 1, 3, 4 + XMint[1]) + XMint[2] + num_Z
     ul <- 1000
@@ -196,7 +198,8 @@ bounds.zinbm <- function(dat, K, group, num_Z, XMint) {
     return(list(ui = ui, ci = ci))
 }
 
-ComputeInit2.zinbm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explicit = T) {
+#' @export
+ComputeInit2.zinbm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explicit = T, ...) {
     init2 <- ComputeInit(dat, K, num_Z, Z_names, XMint)
     tau2 <- negQ2_G1(dat, init2, K, num_Z, Z_names, XMint, calculate_tau = T)
     init <- rep(0, length(init2))
@@ -245,8 +248,9 @@ loghik_zinbm <- function(m, r, p, beta0, beta1, beta2, beta3, beta4, beta5, beta
 
 # negative expectation of log-likelihood function with respect to conditional
 # distribution of 1(Ci = k) given data and current estimates for group 2: -Q2
+#' @export
 negQ_G2.zinbm <- function(dat, theta, K, num_Z, Z_names, B, tauG2 = NULL, calculate_tau = F,
-    calculate_ll = F) {
+    calculate_ll = F, ...) {
     # group 2
     Y_group2 <- dat$Y[which(dat$Mobs == 0)]
     X_group2 <- dat$X[which(dat$Mobs == 0)]
@@ -320,8 +324,9 @@ f_NDE_zinbm <- function(dat, theta, K, num_Z, XMint, x12, z12) {
     return(NDE)
 }
 
+#' @export
 effects.zinbm <- function(dat, theta, x1, x2, K, num_Z, zval, mval, XMint, calculate_se = F,
-    vcovar = NULL, Group1 = F) {
+    vcovar = NULL, Group1 = F, ...) {
     if (Group1) {
     }
     theta <- G12_init(theta, XMint)

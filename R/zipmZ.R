@@ -1,5 +1,5 @@
-
-trans.zipm <- function(dat, theta, K, xval, num_Z, zval) {
+#' @export
+trans.zipm <- function(dat, theta, K, xval, num_Z, zval, ...) {
     beta0 <- theta[1]
     beta1 <- theta[2]
     beta2 <- theta[3]
@@ -53,7 +53,8 @@ trans.zipm <- function(dat, theta, K, xval, num_Z, zval) {
     return(theta_trans)
 }
 
-ComputeInit.zipm <- function(dat, K, num_Z, Z_names, XMint) {
+#' @export
+ComputeInit.zipm <- function(dat, K, num_Z, Z_names, XMint, ...) {
     # group 1, flexmix
     dat_g1 <- dat[which(dat$Mobs > 0), ]
 
@@ -90,8 +91,9 @@ ComputeInit.zipm <- function(dat, K, num_Z, Z_names, XMint) {
 
 # negative expectation of log-likelihood function with respect to conditional
 # distribution of 1(Ci = k) given data and current estimates for group 1: -Q1
+#' @export
 negQ_G1.zipm <- function(dat, theta, K, num_Z, Z_names, B = NULL, tauG1 = NULL, calculate_tau = F,
-    calculate_ll = F) {
+    calculate_ll = F, ...) {
     # betas, delta, alpha0k, alpha1k, alphaZ_k, w0k, gammas, eta
     dat_g1 <- dat[which(dat$Mobs > 0), ]
     M_group1 <- dat_g1$Mobs
@@ -158,7 +160,8 @@ negQ_G1.zipm <- function(dat, theta, K, num_Z, Z_names, B = NULL, tauG1 = NULL, 
     return(out)
 }
 
-bounds.zipm <- function(dat, K, group, num_Z, XMint) {
+#' @export
+bounds.zipm <- function(dat, K, group, num_Z, XMint, ...) {
     s <- ifelse(group == 1, 3, 4 + XMint[1]) + XMint[2] + num_Z
     ul <- 1000
     if (K == 1) {
@@ -191,7 +194,8 @@ bounds.zipm <- function(dat, K, group, num_Z, XMint) {
     return(list(ui = ui, ci = ci))
 }
 
-ComputeInit2.zipm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explicit = T) {
+#' @export
+ComputeInit2.zipm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explicit = T, ...) {
     init2 <- ComputeInit(dat, K, num_Z, Z_names, XMint)
     tau2 <- negQ2_G1(dat, init2, K, num_Z, Z_names, XMint, calculate_tau = T)
     init <- rep(0, length(init2))
@@ -238,8 +242,9 @@ loghik_zipm <- function(m, loglambda, beta0, beta1, beta2, beta3, beta4, beta5, 
 
 # negative expectation of log-likelihood function with respect to conditional
 # distribution of 1(Ci = k) given data and current estimates for group 2: -Q2
+#' @export
 negQ_G2.zipm <- function(dat, theta, K, num_Z, Z_names, B, tauG2 = NULL, calculate_tau = F,
-    calculate_ll = F) {
+    calculate_ll = F, ...) {
     # group 2
     Y_group2 <- dat$Y[which(dat$Mobs == 0)]
     X_group2 <- dat$X[which(dat$Mobs == 0)]
@@ -301,8 +306,9 @@ negQ_G2.zipm <- function(dat, theta, K, num_Z, Z_names, B, tauG2 = NULL, calcula
     return(out)
 }
 
+#' @export
 effects.zipm <- function(dat, theta, x1, x2, K, num_Z, zval, mval, XMint, calculate_se = F,
-    vcovar = NULL, Group1 = F) {
+    vcovar = NULL, Group1 = F, ...) {
     if (Group1) {
         # theta <- c(theta[1:2], 0, theta[3], 0, theta[3 + 1:(num_Z + (2 +
         # num_Z) * K + 1 + K - 1)], -Inf, 0, rep(0, num_Z), Inf)
