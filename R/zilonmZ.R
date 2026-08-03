@@ -1,6 +1,6 @@
 # Mediation analysis for zero-inflated log-normal mediators with confounders
-
-trans.zilonm <- function(dat, theta, K, xval, num_Z, zval) {
+#' @export
+trans.zilonm <- function(dat, theta, K, xval, num_Z, zval, ...) {
     beta0 <- theta[1]
     beta1 <- theta[2]
     beta2 <- theta[3]
@@ -45,20 +45,30 @@ trans.zilonm <- function(dat, theta, K, xval, num_Z, zval) {
     return(theta_trans)
 }
 
-ComputeInit.zilonm <- function(dat, K, num_Z, Z_names, XMint) {
+#' @export
+ComputeInit.zilonm <- function(dat, K, num_Z, Z_names, XMint,nullmodel, ...) {
     # group 1, flexmix
     dat_g1 <- dat[which(dat$Mobs > 0), ]
 
+    if(nullmodel){
+      fm_Y_rhs <- "1"
+      fm_M <- as.formula("log(Mobs) ~ 1")
+      M_num_coef <- 1
+    }else{
     # fit <- summary(lm(Y_group1 ~ M_group1 + X_group1))
     fm_Y_rhs <- c("Mobs", "X", if (XMint[2]) "Mobs:X" else NULL, Z_names)
+    fm_M <- as.formula(paste0("log(Mobs)~", paste0(c("X", Z_names), collapse = "+"),
+                              collapse = ""))
+    M_num_coef <- 2 + num_Z
+}
+    # Y model
     fm_Y <- as.formula(paste0("Y~", paste0(fm_Y_rhs, collapse = "+"), collapse = ""))
     fit <- summary(lm(fm_Y, data = dat_g1))
     # beta02, beta1, beta34, (beta5), beta_Z
-    betas <- fit$coefficients[c("(Intercept)", fm_Y_rhs), "Estimate"]
+    betas <- fit$coefficients[, "Estimate"]
     delta <- fit$sigma
 
-    fm_M <- as.formula(paste0("log(Mobs)~", paste0(c("X", Z_names), collapse = "+"),
-        collapse = ""))
+    # M model
     cl <- flexmix(fm_M, k = K, data = dat_g1)
     cl_size <- table(clusters(cl))
     while (length(cl_size) != K) {
@@ -72,7 +82,7 @@ ComputeInit.zilonm <- function(dat, K, num_Z, Z_names, XMint) {
     ord <- order(mu)
     mix <- parameters(cl)[, ord, drop = F]
     # alpha_0k, alpha_1k, xi_0, psik
-    mix_init <- c(mix[1:(2 + num_Z), ], log(mean(mix["sigma", ])))
+    mix_init <- c(mix[1:M_num_coef, ], log(mean(mix["sigma", ])))
     psi_k <- cl_size[ord]/nrow(dat_g1)
     mix_init <- c(mix_init, psi_k[-K])
 
@@ -82,8 +92,9 @@ ComputeInit.zilonm <- function(dat, K, num_Z, Z_names, XMint) {
 
 # negative expectation of log-likelihood function with respect to conditional
 # distribution of 1(Ci = k) given data and current estimates for group 1: -Q1
+#' @export
 negQ_G1.zilonm <- function(dat, theta, K, num_Z, Z_names, B = NULL, tauG1 = NULL,
-    calculate_tau = F, calculate_ll = F) {
+    calculate_tau = F, calculate_ll = F, ...) {
     # betas, delta, alpha0k, alpha1k, alphaZ_k, xi0, w0k, gammas, eta
     dat_g1 <- dat[which(dat$Mobs > 0), ]
     M_group1 <- dat_g1$Mobs
@@ -140,9 +151,41 @@ negQ_G1.zilonm <- function(dat, theta, K, num_Z, Z_names, B = NULL, tauG1 = NULL
     return(out)
 }
 
-bounds.zilonm <- function(dat, K, group, num_Z, XMint) {
+#' @export
+bounds.zilonm <- function(dat, K, group, num_Z, XMint,nullmodel, ...) {
     s <- ifelse(group == 1, 3, 4 + XMint[1]) + XMint[2] + num_Z
     ul <- 1000
+    if(nullmodel){
+      if(K==1){
+        if (group == 1) {
+          #beta0, delta, alpha0, xi0
+          ui <- diag(rep(1, 4))
+          ci <- c(rep(-1000, 1), 1e-06, rep(-1000, 2))
+        }else{
+          #beta0, delta, alpha0, xi0, gamma0, eta
+          ui <- diag(rep(1, 6))
+          ci <- c(rep(-1000, 1), 1e-06, rep(-1000, 3),1e-06 )
+      }
+      }else{
+        if (group == 1) {
+          #beta0, delta, alpha_k0, xi0, psi_1..psi_{K-1}
+          ui1 <- diag(rep(1, 2 + K +1 + (K-1)))
+          ui2 <- diag(c(rep(0, 2 + K +1), rep(-1, K - 1)))
+          ui <- rbind(ui1, ui2[2 + K +1 + 1:(K - 1), ], c(rep(0,2 + K +1), rep(-1, K - 1)))
+          ci <- c(rep(-1000, 1), 1e-06, rep(-1000, K+1), rep(1e-06,K - 1), rep(-(1 - 1e-06), K - 1), -(1 - 1e-06))
+
+        }else{
+          #beta0, delta, alpha_k0, xi0, psi_1..psi_{K-1}, gamma0, eta
+          ui1 <- diag(rep(1, 2 + K + 1 + (K-1) + 2))
+
+          ui2 <- diag(c(rep(0, 2 + K + 1), rep(-1, K - 1), rep(0,2)))
+          ui <- rbind(ui1,
+                      ui2[2 + K + 1 + 1:(K - 1), ],
+                      c(rep(0,2 + K + 1), rep(-1, K - 1), rep(0, 2)))
+          ci <- c(rep(-1000, 1), 1e-06, rep(-1000, K + 1), rep(1e-06,K - 1), rep(-1000, 1), 1e-06, rep(-(1 - 1e-06), K - 1), -(1 -1e-06))
+        }
+      }
+    }else{
     if (K == 1) {
         if (group == 1) {
             ui <- diag(rep(1, s + 2 + num_Z + 2))
@@ -170,17 +213,21 @@ bounds.zilonm <- function(dat, K, group, num_Z, XMint) {
                 1e-06))
         }
     }
+    }
     return(list(ui = ui, ci = ci))
 }
 
-ComputeInit2.zilonm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explicit = T) {
-    init2 <- ComputeInit(dat, K, num_Z, Z_names, XMint)
-    tau2 <- negQ2_G1(dat, init2, K, num_Z, Z_names, XMint, calculate_tau = T)
+#' @export
+ComputeInit2.zilonm <- function(dat, K, num_Z, Z_names, XMint, B, nullmodel,
+                                limits, explicit = T, ...) {
+    init2 <- ComputeInit(dat, K, num_Z, Z_names, XMint,nullmodel)
+    tau2 <- negQ2_G1(dat, init2, K, num_Z, Z_names, XMint, calculate_tau = T, nullmodel=nullmodel)
     init <- rep(0, length(init2))
     countEM <- 0
     dat_g1 <- dat[which(dat$Mobs > 0), ]
     X_group1 <- dat_g1$X
-    bd <- bounds(dat, K, group = 1, num_Z, XMint)
+    bd <- bounds(dat, K, group = 1, num_Z, XMint,nullmodel=nullmodel)
+    explicit <- ifelse(nullmodel,F,explicit)
     # M-step
     if (explicit) {
         # Method 1: explicit solution for group 1
@@ -217,7 +264,7 @@ ComputeInit2.zilonm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explic
             }
             delta <- sqrt(sum((Y_group1 - rowSums(k_to_ik(betas, n1) * desginMat_Y))^2)/n1)
             init2 <- c(betas, delta, alpha_k, xi0, psi_k[-K])
-            switch <- compare_mu(dat, init2, group = 1, K, num_Z, Z_names, XMint)
+            switch <- compare_mu(dat, init2, group = 1, K, num_Z, Z_names, XMint, nullmodel=nullmodel)
             init2 <- switch$init2
             tau2 <- switch$tau2
             countEM <- countEM + 1
@@ -235,7 +282,7 @@ ComputeInit2.zilonm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explic
             # m <- nlminb(init,function(x)negQ2_G1(dat,x,K,num_Z,Z_names,
             # XMint,B,tau),lower = c(rep(-1000,9),1e-6))
             m <- constrOptim(init, function(x) negQ2_G1(dat, x, K, num_Z, Z_names,
-                XMint, B, tau), grad = NULL, ui = bd$ui, ci = bd$ci, control = list(maxit = 5000))
+                XMint, B, tau,nullmodel=nullmodel), grad = NULL, ui = bd$ui, ci = bd$ci, control = list(maxit = 5000))
             if (m$convergence == 0) {
                 init2 <- m$par
             } else {
@@ -244,7 +291,7 @@ ComputeInit2.zilonm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explic
                 init2 <- rep(NA, length(init))
                 break
             }
-            switch <- compare_mu(dat, init2, group = 1, K, num_Z, Z_names, XMint)
+            switch <- compare_mu(dat, init2, group = 1, K, num_Z, Z_names, XMint,nullmodel=nullmodel)
             init2 <- switch$init2
             tau2 <- switch$tau2
             countEM <- countEM + 1
@@ -255,14 +302,46 @@ ComputeInit2.zilonm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explic
     }
     # beta02, beta1, beta34, (beta5), beta_Z, delta, alpha_0k, alpha_1k, xi_0,
     # w_0k
-    initials <- G1_init(dat, init2, K, num_Z, Z_names, XMint, initials_for_full = T)
+    if(nullmodel){
+      initials <- c(init2,0,0.01)
+    }else{
+      initials <- G1_init(dat, init2, K, num_Z, Z_names, XMint, initials_for_full = T,nullmodel=nullmodel)
+    }
     return(initials)
 }
+#simplified version of integration loghik for null model
+lamW_log <- function(L) {
+  w <- ifelse(L > 1, L - log(pmax(L, 1)), exp(pmin(L, 0)))
+  for (i in 1:6) w <- w - (w + log(w) - L) / (1 + 1/w)
+  w
+}
 
+log_h_ik_null <- function(Y, theta_trans, gh) {
+  b0  <- theta_trans[["beta0"]]
+  del <- theta_trans[["delta"]]
+  sig <- theta_trans[["sig"]]
+  mu  <- theta_trans[["mu_ik"]]
+  le2 <- 2 * log(theta_trans[["eta"]])
+
+  W    <- lamW_log(2 * log(sig) + le2 + mu)
+  ustr <- mu - W
+  sd_e <- sig / sqrt(1 + W)
+  g_us <- -W * (2 + W) / (2 * sig^2)
+
+  S <- matrix(0, nrow(mu), ncol(mu))
+  for (j in seq_along(gh$nodes)) {
+    u <- ustr + sqrt(2) * sd_e * gh$nodes[j]
+    S <- S + gh$weights[j] *
+      exp(-exp(le2 + u) - (u - mu)^2 / (2 * sig^2) - g_us + gh$nodes[j]^2)
+  }
+
+  (-(Y - b0)^2 / (2 * del^2)) + g_us + log(sqrt(2) * sd_e) + log(S)
+}
 # negative expectation of log-likelihood function with respect to conditional
 # distribution of 1(Ci = k) given data and current estimates for group 2: -Q2
+#' @export
 negQ_G2.zilonm <- function(dat, theta, K, num_Z, Z_names, B, tauG2 = NULL, calculate_tau = F,
-    calculate_ll = F) {
+    calculate_ll = F , nullmodel, ...) {
     # group 2
     Y_group2 <- dat$Y[which(dat$Mobs == 0)]
     X_group2 <- dat$X[which(dat$Mobs == 0)]
@@ -276,10 +355,14 @@ negQ_G2.zilonm <- function(dat, theta, K, num_Z, Z_names, B, tauG2 = NULL, calcu
     # integration: output is the log(integrated value)
     Ypart <- theta_trans[["beta0"]] + theta_trans[["beta2"]] + (theta_trans[["beta3"]] +
         theta_trans[["beta4"]]) * X_group2 + theta_trans[["beta_T_Z"]]
+    if(nullmodel){
+      gh <- statmod::gauss.quad(20, "hermite")   # once, outside the optimiser
+      LogInt_k <- log_h_ik_null(Y_group2, theta_trans, gh)
+    }else{
     LogInt_k <- loghicpp_all(X_group2, Y_group2, theta_trans[["mu_ik"]], theta_trans[["sig"]],
         Ypart, theta_trans[["beta1"]], theta_trans[["beta5"]], theta_trans[["delta"]],
         theta_trans[["eta"]], nodes, weights, B)
-
+}
     l2_ik <- cbind(-log(theta_trans[["delta"]]) - (Y_group2 - theta_trans[["beta0"]] -
         theta_trans[["beta3"]] * X_group2 - theta_trans[["beta_T_Z"]])^2/(2 * theta_trans[["delta"]]^2) -
         0.5 * log(2 * pi), -log(theta_trans[["delta"]]) - theta_trans[["xi0"]] - log(2 *
@@ -311,8 +394,10 @@ negQ_G2.zilonm <- function(dat, theta, K, num_Z, Z_names, B, tauG2 = NULL, calcu
     return(out)
 }
 
-effects.zilonm <- function(dat, theta, x1, x2, K, num_Z, zval, mval, XMint, calculate_se = F,
-    vcovar = NULL, Group1 = F) {
+#' @export
+effects.zilonm <- function(dat, theta, x1, x2, K, num_Z, zval, mval, XMint,
+                           calculate_se = F,
+    vcovar = NULL, Group1 = F, ...) {
     if (Group1) {
         # theta <- c(theta[1:2], 0, theta[3], 0, theta[3 + 1:(1 + num_Z + (2 +
         # num_Z) * K + 2 + K - 1)], -Inf, 0, rep(0, num_Z), Inf)

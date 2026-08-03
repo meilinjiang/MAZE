@@ -19,6 +19,7 @@ MAZE(
   zval = NULL,
   mval = 0,
   B = 20,
+  calculate_pseudoR2 = FALSE,
   seed = 1,
   ncore = 1
 )
@@ -52,6 +53,8 @@ MAZE(
 
 \item{B}{the upper bound value \eqn{B} to be used in the probability mechanism of observing false zeros}
 
+\item{calculate_pseudoR2}{a logical value to calculate McFadden’s pseudo R-squared of final model. Default is \code{FALSE}}
+
 \item{seed}{an optional seed number to control randomness}
 
 \item{ncore}{number of cores available for parallel computing}
@@ -64,6 +67,7 @@ a list containing:
 \item \code{selected_model_name}: a string for the distribution of \eqn{M} and number of components \eqn{K} selected in the final mediation model
 \item \code{BIC}: a numeric value for the BIC of the final mediation model
 \item \code{AIC}: a numeric value for the AIC of the final mediation model
+\item \code{PseudoR2}: a numeric value of McFadden’s pseudo R-squared of final model
 \item \code{models}: a list with all fitted models
 \item \code{analysis2_out}: a list with output from \code{analysis2()} function (used for internal check)
 }
@@ -89,7 +93,7 @@ maze_out <- MAZE(data = zinb10,
                  X = 'X', M = 'Mobs', Y = 'Y', Z = NULL,
                  XMint = c(TRUE, FALSE),
                  x1 = 0, x2 = 1, zval = NULL, mval = 0,
-                 B = 20, seed = 1)
+                 B = 20, calculate_pseudoR2 = F, seed = 1)
 ## results of selected mediation model
 maze_out$results_effects # indirect and direct effects
 maze_out$selected_model_name # selected distribution of the mediator and number of components K

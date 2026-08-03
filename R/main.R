@@ -24,6 +24,7 @@
 ##' @param zval a vector of value(s) of confounders to be conditional on when estimating effects
 ##' @param mval the fixed value of mediator to be conditional on when estimating CDE
 ##' @param B the upper bound value \eqn{B} to be used in the probability mechanism of observing false zeros
+##' @param calculate_pseudoR2 a logical value to calculate McFadden’s pseudo R-squared of final model. Default is `FALSE`
 ##' @param seed an optional seed number to control randomness
 ##' @param ncore number of cores available for parallel computing
 ##' @return a list containing:
@@ -32,6 +33,7 @@
 ##' - `selected_model_name`: a string for the distribution of \eqn{M} and number of components \eqn{K} selected in the final mediation model
 ##' - `BIC`: a numeric value for the BIC of the final mediation model
 ##' - `AIC`: a numeric value for the AIC of the final mediation model
+##' - `PseudoR2`: a numeric value of McFadden’s pseudo R-squared of final model
 ##' - `models`: a list with all fitted models
 ##' - `analysis2_out`: a list with output from `analysis2()` function (used for internal check)
 ##' @author Meilin Jiang <meilin.jiang@@ufl.edu> and Zhigang Li <zhigang.li@@ufl.edu>
@@ -39,6 +41,7 @@
 ##' @importFrom flexmix flexmix clusters parameters FLXMRglm
 ##' @importFrom pracma hessian
 ##' @importFrom numDeriv grad jacobian
+##' @importFrom statmod gauss.quad
 ##' @export
 ##' @examples
 ##' data(zinb10)
@@ -49,7 +52,7 @@
 ##'                  X = 'X', M = 'Mobs', Y = 'Y', Z = NULL,
 ##'                  XMint = c(TRUE, FALSE),
 ##'                  x1 = 0, x2 = 1, zval = NULL, mval = 0,
-##'                  B = 20, seed = 1)
+##'                  B = 20, calculate_pseudoR2 = FALSE, seed = 1)
 ##' ## results of selected mediation model
 ##' maze_out$results_effects # indirect and direct effects
 ##' maze_out$selected_model_name # selected distribution of the mediator and number of components K
@@ -58,7 +61,9 @@
 ##' }
 
 MAZE <- function(data, distM = c("zilonm", "zinbm", "zipm"), K = 1, selection = "AIC",
-    X, M, Y, Z = NULL, XMint = c(TRUE, FALSE), x1, x2, zval = NULL, mval = 0, B = 20,
+    X, M, Y, Z = NULL, XMint = c(TRUE, FALSE),
+    x1, x2, zval = NULL, mval = 0, B = 20,
+    calculate_pseudoR2 = FALSE,
     seed = 1, ncore = 1) {
     distM_sequence <- distM
     K_sequence <- K
@@ -80,7 +85,9 @@ MAZE <- function(data, distM = c("zilonm", "zinbm", "zipm"), K = 1, selection = 
 
     out <- tryCatch({
         realanalysis(dat, distM_sequence, K_sequence, selection, XMint, x1, x2, zval,
-            num_Z, Z_names, mval, limits, B, seed, ncore)
+            num_Z, Z_names, mval, limits, B,
+            calculate_pseudoR2,
+            seed, ncore)
     }, error = function(e) {
         print(paste0("realanalysis()_error = ", e))
         # list(results_effects = NA, results_parameters = NA, BIC = Inf, AIC =

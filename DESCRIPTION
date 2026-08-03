@@ -17,9 +17,8 @@ BugReports: https://github.com/meilinjiang/MAZE/issues
 License: GPL-2 | GPL-3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.2
 Depends: 
-    R (>= 4.0), flexmix, numDeriv, pracma
+    R (>= 4.0), flexmix, numDeriv, pracma, statmod
 LazyData: true
 Suggests: 
     knitr,
@@ -29,3 +28,4 @@ LinkingTo:
     Rcpp
 Imports: 
     Rcpp, stats, foreach, doParallel, MASS
+Config/roxygen2/version: 8.0.0
