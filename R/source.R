@@ -101,7 +101,7 @@ bounds <- function(dat, K, group, num_Z, XMint) {
     UseMethod("bounds")
 }
 
-ComputeInit2 <- function(dat, K, B, ...) {
+ComputeInit2 <- function(dat, K, num_Z, ...) {
     UseMethod("ComputeInit2")
 }
 

@@ -2,8 +2,9 @@ DataGen_call <- function(dat_placeholder, ...) {
     UseMethod("DataGen_call")
 }
 
+#' @export
 DataGen_call.zilonm <- function(dat_placeholder, theta, K, num_Z, n, B, x1, x2, zval,
-    mval) {
+    mval, ...) {
     X <- rnorm(n)
     theta_trans <- trans(dat_placeholder, theta, K, xval = X, num_Z, zval = NULL)
     eps <- rnorm(n, 0, theta_trans[["delta"]])
@@ -40,8 +41,9 @@ DataGen_call.zilonm <- function(dat_placeholder, theta, K, num_Z, n, B, x1, x2, 
     return(out)
 }
 
+#' @export
 DataGen_call.zinbm <- function(dat_placeholder, theta, K, num_Z, n, B, x1, x2, zval,
-    mval) {
+    mval, ...) {
     X <- rnorm(n)
     theta_trans <- trans(dat_placeholder, theta, K, xval = X, num_Z, zval = NULL)
     eps <- rnorm(n, 0, theta_trans[["delta"]])
@@ -82,9 +84,9 @@ DataGen_call.zinbm <- function(dat_placeholder, theta, K, num_Z, n, B, x1, x2, z
     out <- list(true_eff = true_eff, dat = dat)
     return(out)
 }
-
+#' @export
 DataGen_call.zipm <- function(dat_placeholder, theta, K, num_Z, n, B, x1, x2, zval,
-    mval) {
+    mval, ...) {
     X <- rnorm(n)
     theta_trans <- trans(dat_placeholder, theta, K, xval = X, num_Z, zval = NULL)
     eps <- rnorm(n, 0, theta_trans[["delta"]])
