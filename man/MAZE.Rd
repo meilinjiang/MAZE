@@ -93,7 +93,7 @@ maze_out <- MAZE(data = zinb10,
                  X = 'X', M = 'Mobs', Y = 'Y', Z = NULL,
                  XMint = c(TRUE, FALSE),
                  x1 = 0, x2 = 1, zval = NULL, mval = 0,
-                 B = 20, calculate_pseudoR2 = F, seed = 1)
+                 B = 20, calculate_pseudoR2 = FALSE, seed = 1)
 ## results of selected mediation model
 maze_out$results_effects # indirect and direct effects
 maze_out$selected_model_name # selected distribution of the mediator and number of components K

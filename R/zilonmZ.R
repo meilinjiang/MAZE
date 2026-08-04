@@ -310,33 +310,33 @@ ComputeInit2.zilonm <- function(dat, K, num_Z, Z_names, XMint, B, nullmodel,
     return(initials)
 }
 #simplified version of integration loghik for null model
-lamW_log <- function(L) {
-  w <- ifelse(L > 1, L - log(pmax(L, 1)), exp(pmin(L, 0)))
-  for (i in 1:6) w <- w - (w + log(w) - L) / (1 + 1/w)
-  w
-}
-
-log_h_ik_null <- function(Y, theta_trans, gh) {
-  b0  <- theta_trans[["beta0"]]
-  del <- theta_trans[["delta"]]
-  sig <- theta_trans[["sig"]]
-  mu  <- theta_trans[["mu_ik"]]
-  le2 <- 2 * log(theta_trans[["eta"]])
-
-  W    <- lamW_log(2 * log(sig) + le2 + mu)
-  ustr <- mu - W
-  sd_e <- sig / sqrt(1 + W)
-  g_us <- -W * (2 + W) / (2 * sig^2)
-
-  S <- matrix(0, nrow(mu), ncol(mu))
-  for (j in seq_along(gh$nodes)) {
-    u <- ustr + sqrt(2) * sd_e * gh$nodes[j]
-    S <- S + gh$weights[j] *
-      exp(-exp(le2 + u) - (u - mu)^2 / (2 * sig^2) - g_us + gh$nodes[j]^2)
-  }
-
-  (-(Y - b0)^2 / (2 * del^2)) + g_us + log(sqrt(2) * sd_e) + log(S)
-}
+# lamW_log <- function(L) {
+#   w <- ifelse(L > 1, L - log(pmax(L, 1)), exp(pmin(L, 0)))
+#   for (i in 1:6) w <- w - (w + log(w) - L) / (1 + 1/w)
+#   w
+# }
+#
+# log_h_ik_null <- function(Y, theta_trans, gh) {
+#   b0  <- theta_trans[["beta0"]]
+#   del <- theta_trans[["delta"]]
+#   sig <- theta_trans[["sig"]]
+#   mu  <- theta_trans[["mu_ik"]]
+#   le2 <- 2 * log(theta_trans[["eta"]])
+#
+#   W    <- lamW_log(2 * log(sig) + le2 + mu)
+#   ustr <- mu - W
+#   sd_e <- sig / sqrt(1 + W)
+#   g_us <- -W * (2 + W) / (2 * sig^2)
+#
+#   S <- matrix(0, nrow(mu), ncol(mu))
+#   for (j in seq_along(gh$nodes)) {
+#     u <- ustr + sqrt(2) * sd_e * gh$nodes[j]
+#     S <- S + gh$weights[j] *
+#       exp(-exp(le2 + u) - (u - mu)^2 / (2 * sig^2) - g_us + gh$nodes[j]^2)
+#   }
+#
+#   (-(Y - b0)^2 / (2 * del^2)) + g_us + log(sqrt(2) * sd_e) + log(S)
+# }
 # negative expectation of log-likelihood function with respect to conditional
 # distribution of 1(Ci = k) given data and current estimates for group 2: -Q2
 #' @export
@@ -355,14 +355,17 @@ negQ_G2.zilonm <- function(dat, theta, K, num_Z, Z_names, B, tauG2 = NULL, calcu
     # integration: output is the log(integrated value)
     Ypart <- theta_trans[["beta0"]] + theta_trans[["beta2"]] + (theta_trans[["beta3"]] +
         theta_trans[["beta4"]]) * X_group2 + theta_trans[["beta_T_Z"]]
-    if(nullmodel){
-      gh <- statmod::gauss.quad(20, "hermite")   # once, outside the optimiser
-      LogInt_k <- log_h_ik_null(Y_group2, theta_trans, gh)
-    }else{
+#     if(nullmodel){
+#       gh <- statmod::gauss.quad(20, "hermite")   # once, outside the optimiser
+#       LogInt_k <- log_h_ik_null(Y_group2, theta_trans, gh)
+#     }else{
+#     LogInt_k <- loghicpp_all(X_group2, Y_group2, theta_trans[["mu_ik"]], theta_trans[["sig"]],
+#         Ypart, theta_trans[["beta1"]], theta_trans[["beta5"]], theta_trans[["delta"]],
+#         theta_trans[["eta"]], nodes, weights, B)
+# }
     LogInt_k <- loghicpp_all(X_group2, Y_group2, theta_trans[["mu_ik"]], theta_trans[["sig"]],
-        Ypart, theta_trans[["beta1"]], theta_trans[["beta5"]], theta_trans[["delta"]],
-        theta_trans[["eta"]], nodes, weights, B)
-}
+                             Ypart, theta_trans[["beta1"]], theta_trans[["beta5"]], theta_trans[["delta"]],
+                             theta_trans[["eta"]], nodes, weights, B)
     l2_ik <- cbind(-log(theta_trans[["delta"]]) - (Y_group2 - theta_trans[["beta0"]] -
         theta_trans[["beta3"]] * X_group2 - theta_trans[["beta_T_Z"]])^2/(2 * theta_trans[["delta"]]^2) -
         0.5 * log(2 * pi), -log(theta_trans[["delta"]]) - theta_trans[["xi0"]] - log(2 *

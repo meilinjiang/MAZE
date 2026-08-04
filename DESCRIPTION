@@ -1,6 +1,6 @@
 Package: MAZE
 Title: Mediation Analysis for Zero-Inflated Mediators
-Version: 0.0.3
+Version: 0.0.3.9000
 Authors@R: c(
     person(given = "Meilin",
            family = "Jiang",
@@ -18,7 +18,7 @@ License: GPL-2 | GPL-3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: 
-    R (>= 4.0), flexmix, numDeriv, pracma, statmod
+    R (>= 4.0), flexmix, numDeriv, pracma
 LazyData: true
 Suggests: 
     knitr,

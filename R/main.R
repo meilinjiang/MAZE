@@ -33,7 +33,7 @@
 ##' - `selected_model_name`: a string for the distribution of \eqn{M} and number of components \eqn{K} selected in the final mediation model
 ##' - `BIC`: a numeric value for the BIC of the final mediation model
 ##' - `AIC`: a numeric value for the AIC of the final mediation model
-##' - `PseudoR2`: a numeric value of McFadden’s pseudo R-squared of final model
+##' - `PseudoR2`: a numeric value of McFadden’s pseudo R-squared of final model if computed.
 ##' - `models`: a list with all fitted models
 ##' - `analysis2_out`: a list with output from `analysis2()` function (used for internal check)
 ##' @author Meilin Jiang <meilin.jiang@@ufl.edu> and Zhigang Li <zhigang.li@@ufl.edu>
@@ -41,7 +41,6 @@
 ##' @importFrom flexmix flexmix clusters parameters FLXMRglm
 ##' @importFrom pracma hessian
 ##' @importFrom numDeriv grad jacobian
-##' @importFrom statmod gauss.quad
 ##' @export
 ##' @examples
 ##' data(zinb10)
