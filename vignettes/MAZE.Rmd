@@ -1,7 +1,7 @@
 ---
 title: "MAZE: Mediation Analysis for ZEro-inflated mediators"
 author:
-- Meilin Jiang^[University of Florida, meilin.jiang@ufl.edu]
+- Meilin Jiang^[University of Florida, meilinj0621@gmail.com]
 - Zhigang Li^[University of Florida, zhigang.li@ufl.edu]
 # date: "`r format(Sys.time(), '%d %B %Y')`"
 date: "February 10, 2023"
@@ -186,6 +186,8 @@ The input arguments to the function are
 
 - `B`: the upper bound value \eqn{B} to be used in the probability mechanism of observing false zeros
 
+- `calculate_pseudoR2`: a logical value to calculate McFadden’s pseudo R-squared of final model. Default is `FALSE`
+
 - `seed`: an optional seed number to control randomness for reproducibility. The default is 1
 
 - `ncore`: number of cores available for parallel computing
@@ -204,6 +206,8 @@ A list object containing
 
 - `AIC`: a numeric value for the AIC of the final mediation model
 
+- `PseudoR2`: a numeric value of McFadden’s pseudo R-squared of final model if computed.
+
 - `models`: a list with all fitted models
 
 - `analysis2_out`: a list with output from analysis2() function (used for internal check)
@@ -221,7 +225,7 @@ maze_out <- MAZE(data = zinb10,
                  X = 'X', M = 'Mobs', Y = 'Y', Z = NULL,
                  XMint = c(TRUE, FALSE),
                  x1 = 0, x2 = 1, zval = NULL, mval = 0,
-                 B = 20, seed = 1)
+                 B = 20, calculate_pseudoR2 = FALSE, seed = 1)
 ## results of selected mediation model
 maze_out$results_effects # indirect and direct effects. "_cond" for conditional effects and "_avg" for average effects 
 maze_out$selected_model_name # distribution of the mediator and number of components K in the selected mediation model

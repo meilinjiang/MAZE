@@ -1,4 +1,9 @@
 # admiralneuro (development version)
+## New features
+
+- Add `calculate_pseudoR2` to compute McFadden's pseudo R-squared
+  for the selected model.(#3)
+  
 ## Various
 
 <details>

@@ -48,19 +48,32 @@ trans.zinbm <- function(dat, theta, K, xval, num_Z, zval, ...) {
         p_ik = p_ik, psi_ik = psi_ik, Del_i = Del_i)
     return(theta_trans)
 }
+
 #' @export
-ComputeInit.zinbm <- function(dat, K, num_Z, Z_names, XMint, ...) {
+ComputeInit.zinbm <- function(dat, K, num_Z, Z_names, XMint,nullmodel, ...) {
     # group 1, flexmix
     dat_g1 <- dat[which(dat$Mobs > 0), ]
 
-    # fit <- summary(lm(Y_group1 ~ M_group1 + X_group1))
-    fm_Y_rhs <- c("Mobs", "X", if (XMint[2]) "Mobs:X" else NULL, Z_names)
+    if(nullmodel){
+      fm_Y_rhs <- "1"
+      fm_M <- as.formula("log(Mobs) ~ 1")
+      M_num_coef <- 1
+    }else{
+      # fit <- summary(lm(Y_group1 ~ M_group1 + X_group1))
+      fm_Y_rhs <- c("Mobs", "X", if (XMint[2]) "Mobs:X" else NULL, Z_names)
+      fm_M <- as.formula(paste0("log(Mobs)~", paste0(c("X", Z_names), collapse = "+"),
+                                collapse = ""))
+      M_num_coef <- 2 + num_Z
+    }
+
+    # Y model
     fm_Y <- as.formula(paste0("Y~", paste0(fm_Y_rhs, collapse = "+"), collapse = ""))
     fit <- summary(lm(fm_Y, data = dat_g1))
     # beta02, beta1, beta34, (beta5), beta_Z
-    betas <- fit$coefficients[c("(Intercept)", fm_Y_rhs), "Estimate"]
+    betas <- fit$coefficients[, "Estimate"]
     delta <- fit$sigma
 
+    # M model
     # fm_M <- as.formula(paste0('Mobs~', paste0(c('X', Z_names), collapse =
     # '+'), collapse = '')) cl <- flexmix(fm_M, data = dat_g1, k=K, model =
     # FLXMRnegbin())
@@ -69,8 +82,6 @@ ComputeInit.zinbm <- function(dat, K, num_Z, Z_names, XMint, ...) {
     # for (j in seq_len(K)) { fit2 <- glm.nb(M_group1[cl$cluster==j] ~
     # X_group1[cl$cluster==j], control = glm.control(maxit=1e15)) para <-
     # cbind(para, c(coef(fit2), fit2$theta )) }
-    fm_M <- as.formula(paste0("log(Mobs)~", paste0(c("X", Z_names), collapse = "+"),
-        collapse = ""))
     for (j in seq_len(K)) {
         dat_g1_j <- dat_g1[cl$cluster == j, ]
         m_j <- dat_g1_j$Mobs
@@ -88,7 +99,7 @@ ComputeInit.zinbm <- function(dat, K, num_Z, Z_names, XMint, ...) {
     ord <- order(mu)
     mix <- para[, ord, drop = F]
     # alpha_0k, alpha_1k, r, psik
-    mix_init <- c(mix[1:(2 + num_Z), ], mean(mix[3 + num_Z, ]))
+    mix_init <- c(mix[1:M_num_coef, ], mean(mix[M_num_coef+1, ]))
     psi_k <- cl$size[ord]/nrow(dat_g1)
     mix_init <- c(mix_init, psi_k[-K])
 
@@ -163,10 +174,41 @@ negQ_G1.zinbm <- function(dat, theta, K, num_Z, Z_names, B = NULL, tauG1 = NULL,
 }
 
 #' @export
-bounds.zinbm <- function(dat, K, group, num_Z, XMint, ...) {
+bounds.zinbm <- function(dat, K, group, num_Z, XMint,nullmodel, ...) {
     # r need to be > 0
     s <- ifelse(group == 1, 3, 4 + XMint[1]) + XMint[2] + num_Z
     ul <- 1000
+    if(nullmodel){
+      if(K==1){
+        if (group == 1) {
+          #beta0, delta, alpha0, r
+          ui <- diag(rep(1, 4))
+          ci <- c(rep(-1000, 1), 1e-06, -1000, 1e-06)
+        }else{
+          #beta0, delta, alpha0, r,gamma0, eta
+          ui <- diag(rep(1, 6))
+          ci <- c(rep(-1000, 1), 1e-06, -1000, 1e-06, -1000,1e-06 )
+        }
+      }else{
+        if (group == 1) {
+          #beta0, delta, alpha_k0, r, psi_1..psi_{K-1}
+          ui1 <- diag(rep(1, 2 + K +1 + (K-1)))
+          ui2 <- diag(c(rep(0, 2 + K +1), rep(-1, K - 1)))
+          ui <- rbind(ui1, ui2[2 + K +1 + 1:(K - 1), ], c(rep(0,2 + K +1), rep(-1, K - 1)))
+          ci <- c(rep(-1000, 1), 1e-06, rep(-1000, K),1e-06, rep(1e-06,K - 1), rep(-(1 - 1e-06), K - 1), -(1 - 1e-06))
+
+        }else{
+          #beta0, delta, alpha_k0, r, psi_1..psi_{K-1}, gamma0, eta
+          ui1 <- diag(rep(1, 2 + K + 1 + (K-1) + 2))
+
+          ui2 <- diag(c(rep(0, 2 + K + 1), rep(-1, K - 1), rep(0,2)))
+          ui <- rbind(ui1,
+                      ui2[2 + K + 1 + 1:(K - 1), ],
+                      c(rep(0,2 + K + 1), rep(-1, K - 1), rep(0, 2)))
+          ci <- c(rep(-1000, 1), 1e-06, rep(-1000, K),1e-06, rep(1e-06,K - 1), rep(-1000, 1), 1e-06, rep(-(1 - 1e-06), K - 1), -(1 -1e-06))
+        }
+      }
+    }else{
     if (K == 1) {
         if (group == 1) {
             ui <- diag(rep(1, s + 2 + num_Z + 2))
@@ -195,17 +237,20 @@ bounds.zinbm <- function(dat, K, group, num_Z, XMint, ...) {
                 1e-06))
         }
     }
+}
     return(list(ui = ui, ci = ci))
 }
 
 #' @export
-ComputeInit2.zinbm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explicit = T, ...) {
-    init2 <- ComputeInit(dat, K, num_Z, Z_names, XMint)
-    tau2 <- negQ2_G1(dat, init2, K, num_Z, Z_names, XMint, calculate_tau = T)
+ComputeInit2.zinbm <- function(dat, K, num_Z, Z_names, XMint, B, nullmodel,
+                               limits, explicit = T, ...) {
+    init2 <- ComputeInit(dat, K, num_Z, Z_names, XMint, nullmodel)
+    tau2 <- negQ2_G1(dat, init2, K, num_Z, Z_names, XMint, calculate_tau = T, nullmodel=nullmodel)
     init <- rep(0, length(init2))
     countEM <- 0
     X_group1 <- dat$X[which(dat$Mobs > 0)]
-    bd <- bounds(dat, K, group = 1, num_Z, XMint)
+    bd <- bounds(dat, K, group = 1, num_Z, XMint,nullmodel=nullmodel)
+    # explicit <- ifelse(nullmodel,F,explicit)
     # M-step
     while (euclidean_dist(init, init2) > limits) {
         init <- init2
@@ -214,7 +259,7 @@ ComputeInit2.zinbm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explici
         # m <- nlminb(init,function(x)negQ2_G1(dat,x,K,num_Z,Z_names,
         # XMint,B,tau),lower = c(rep(-1000,9),1e-6))
         m <- constrOptim(init, function(x) negQ2_G1(dat, x, K, num_Z, Z_names, XMint,
-            B, tau), grad = NULL, ui = bd$ui, ci = bd$ci, control = list(maxit = 5000))
+            B, tau, nullmodel=nullmodel), grad = NULL, ui = bd$ui, ci = bd$ci, control = list(maxit = 5000))
         if (m$convergence == 0) {
             init2 <- m$par
         } else {
@@ -223,7 +268,7 @@ ComputeInit2.zinbm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explici
             init2 <- rep(NA, length(init))
             break
         }
-        switch <- compare_mu(dat, init2, group = 1, K, num_Z, Z_names, XMint)
+        switch <- compare_mu(dat, init2, group = 1, K, num_Z, Z_names, XMint, nullmodel = nullmodel)
         init2 <- switch$init2
         tau2 <- switch$tau2
         countEM <- countEM + 1
@@ -232,10 +277,16 @@ ComputeInit2.zinbm <- function(dat, K, num_Z, Z_names, XMint, B, limits, explici
         }
     }
 
-    # beta02, beta1, beta34, (beta5), beta_Z, delta, alpha_0k, alpha_1k, r, w_0k
-    initials <- G1_init(dat, init2, K, num_Z, Z_names, XMint, initials_for_full = T)
-    s <- 4 + XMint[1] + XMint[2] + num_Z
-    initials[s + 1 + (2 + num_Z) * K + 1] <- initials[s + 1 + (2 + num_Z) * K + 1]/2
+    if(nullmodel){
+      # beta02, delta, alpha_0k, r, w_0k(psk_k-1)
+      init2[2+K+1] <- init2[2+K+1]/2
+      initials <- c(init2,0,0.01)
+    }else{
+      # beta02, beta1, beta34, (beta5), beta_Z, delta, alpha_0k, alpha_1k, r, w_0k
+      initials <- G1_init(dat, init2, K, num_Z, Z_names, XMint, initials_for_full = T,nullmodel=nullmodel)
+      s <- 4 + XMint[1] + XMint[2] + num_Z
+      initials[s + 1 + (2 + num_Z) * K + 1] <- initials[s + 1 + (2 + num_Z) * K + 1]/2
+      }
     return(initials)
 }
 
@@ -250,7 +301,7 @@ loghik_zinbm <- function(m, r, p, beta0, beta1, beta2, beta3, beta4, beta5, beta
 # distribution of 1(Ci = k) given data and current estimates for group 2: -Q2
 #' @export
 negQ_G2.zinbm <- function(dat, theta, K, num_Z, Z_names, B, tauG2 = NULL, calculate_tau = F,
-    calculate_ll = F, ...) {
+    calculate_ll = F, nullmodel, ...) {
     # group 2
     Y_group2 <- dat$Y[which(dat$Mobs == 0)]
     X_group2 <- dat$X[which(dat$Mobs == 0)]
