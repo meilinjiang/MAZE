@@ -67,7 +67,7 @@ a list containing:
 \item \code{selected_model_name}: a string for the distribution of \eqn{M} and number of components \eqn{K} selected in the final mediation model
 \item \code{BIC}: a numeric value for the BIC of the final mediation model
 \item \code{AIC}: a numeric value for the AIC of the final mediation model
-\item \code{PseudoR2}: a numeric value of McFadden’s pseudo R-squared of final model
+\item \code{PseudoR2}: a numeric value of McFadden’s pseudo R-squared of final model if computed.
 \item \code{models}: a list with all fitted models
 \item \code{analysis2_out}: a list with output from \code{analysis2()} function (used for internal check)
 }
